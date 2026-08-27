@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meta product comments</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f1ea;
+      --card: #fffdf8;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --line: #e7e0d5;
+      --accent: #1d4ed8;
+      --facebook: #1877f2;
+      --instagram: #c13584;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at top left, #fff7ed, var(--bg));
+      color: var(--ink);
+    }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    h1 { margin: 0 0 0.35rem; font-size: 1.75rem; }
+    .lede { color: var(--muted); margin-bottom: 1.5rem; max-width: 46rem; }
+    form, .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 1rem;
+    }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem; }
+    input, select {
+      width: 100%;
+      padding: 0.65rem 0.7rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font: inherit;
+      margin-bottom: 0.85rem;
+    }
+    .row { display: grid; gap: 0.85rem; }
+    @media (min-width: 720px) {
+      .row { grid-template-columns: 2fr 1fr 1fr auto; align-items: end; }
+      .row button { margin-bottom: 0.85rem; }
+    }
+    button {
+      background: var(--accent);
+      color: white;
+      border: 0;
+      border-radius: 10px;
+      padding: 0.7rem 1rem;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #44403c; }
+    .status { font-size: 0.9rem; color: var(--muted); margin: 0.4rem 0 1rem; }
+    .comment {
+      border-top: 1px solid var(--line);
+      padding: 0.9rem 0;
+    }
+    .meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.35rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: white;
+      margin-right: 0.35rem;
+    }
+    .facebook { background: var(--facebook); }
+    .instagram { background: var(--instagram); }
+    .keywords { font-size: 0.8rem; color: var(--accent); }
+    a { color: var(--accent); }
+    .error { color: #b91c1c; }
+    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Product comments from Facebook and Instagram</h1>
+    <p class="lede">
+      Search comments on professional accounts you manage through Meta’s Graph API.
+      This tool does not scrape public profiles. In demo mode it returns sample Contoso product comments.
+    </p>
+    <div class="panel" id="account-status">Checking connection…</div>
+    <form id="search-form">
+      <div class="row">
+        <div>
+          <label for="keywords">Product keywords</label>
+          <input id="keywords" name="keywords" value="headphones, charger, warranty" placeholder="headphones, charger">
+        </div>
+        <div>
+          <label for="platforms">Platforms</label>
+          <select id="platforms" name="platforms">
+            <option value="facebook,instagram">Facebook and Instagram</option>
+            <option value="facebook">Facebook only</option>
+            <option value="instagram">Instagram only</option>
+          </select>
+        </div>
+        <div>
+          <label for="max_posts">Recent posts to scan</label>
+          <input id="max_posts" name="max_posts" type="number" min="1" max="25" value="10">
+        </div>
+        <button type="submit">Search comments</button>
+      </div>
+    </form>
+    <div class="actions">
+      <button class="secondary" type="button" id="export-csv">Download CSV</button>
+    </div>
+    <p class="status" id="status"></p>
+    <section id="results"></section>
+  </main>
+  <script>
+    const statusEl = document.getElementById("status");
+    const resultsEl = document.getElementById("results");
+    const accountEl = document.getElementById("account-status");
+    let lastQuery = new URLSearchParams();
+
+    function queryFromForm() {
+      const data = new FormData(document.getElementById("search-form"));
+      return new URLSearchParams(data);
+    }
+
+    async function loadAccounts() {
+      try {
+        const response = await fetch("/api/accounts");
+        const payload = await response.json();
+        if (!response.ok) {
+          accountEl.innerHTML = `<p class="error">${payload.error || "Could not load accounts."}</p>`;
+          return;
+        }
+        const page = payload.active_page_id || "none";
+        const ig = payload.instagram ? payload.instagram.username : "not linked";
+        const mode = payload.demo_mode ? "Demo mode (sample comments)" : "Live Graph API";
+        accountEl.innerHTML = `<strong>${mode}</strong><br>Facebook Page: ${page} · Instagram: ${ig}`;
+      } catch (error) {
+        accountEl.innerHTML = `<p class="error">${error}</p>`;
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value || "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+    }
+
+    function renderComments(payload) {
+      const comments = payload.comments || [];
+      statusEl.textContent = `Scanned ${payload.total_comments_scanned || 0} comments. ${payload.match_count || 0} matched.`;
+      if (payload.errors && payload.errors.length) {
+        statusEl.innerHTML += ` <span class="error">${escapeHtml(payload.errors.join(" "))}</span>`;
+      }
+      if (!comments.length) {
+        resultsEl.innerHTML = "<p>No matching comments.</p>";
+        return;
+      }
+      resultsEl.innerHTML = comments.map((comment) => `
+        <article class="comment">
+          <div class="meta">
+            <span class="badge ${escapeHtml(comment.platform)}">${escapeHtml(comment.platform)}</span>
+            ${escapeHtml(comment.author_name || "Unknown")} · ${escapeHtml(comment.created_at || "")}
+            ${comment.is_reply ? " · reply" : ""}
+            ${comment.parent_permalink ? ` · <a href="${escapeHtml(comment.parent_permalink)}" target="_blank" rel="noreferrer">Open post</a>` : ""}
+          </div>
+          <p>${escapeHtml(comment.text)}</p>
+          <p class="keywords">${escapeHtml((comment.matched_keywords || []).join(", "))}</p>
+        </article>
+      `).join("");
+    }
+
+    document.getElementById("search-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      lastQuery = queryFromForm();
+      statusEl.textContent = "Searching…";
+      resultsEl.innerHTML = "";
+      const response = await fetch(`/api/comments/search?${lastQuery}`);
+      const payload = await response.json();
+      if (!response.ok) {
+        statusEl.innerHTML = `<span class="error">${payload.error || "Search failed."}</span>`;
+        return;
+      }
+      renderComments(payload);
+    });
+
+    document.getElementById("export-csv").addEventListener("click", () => {
+      const params = lastQuery.toString() ? lastQuery : queryFromForm();
+      params.set("format", "csv");
+      window.location = `/api/comments/search?${params}`;
+    });
+
+    loadAccounts();
+  </script>
+</body>
+</html>
