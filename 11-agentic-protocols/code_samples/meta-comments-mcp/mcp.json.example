@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "meta-comments": {
+      "command": "python",
+      "args": ["server.py"],
+      "env": {
+        "META_DEMO_MODE": "true"
+      }
+    }
+  }
+}

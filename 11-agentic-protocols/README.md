@@ -167,9 +167,17 @@ Consider our travel booking website again, but this time, it's powered by NLWeb.
 
 Join the [Microsoft Foundry Discord](https://aka.ms/ai-agents/discord) to meet with other learners, attend office hours and get your AI Agents questions answered.
 
+## Code samples
+
+- [GitHub MCP demo](./code_samples/github-mcp/README.md)
+- [MCP agents (elicitation, sampling, resumption)](./code_samples/mcp-agents/README.md)
+- [Meta comments MCP and API](./code_samples/meta-comments-mcp/README.md) — read Facebook Page and Instagram professional comments through the official Graph API, then filter them for product keywords
+
 ## Resources
 
 - [MCP for Beginners](https://aka.ms/mcp-for-beginners)  
 - [MCP Documentation](https://github.com/microsoft/semantic-kernel/tree/main/python/semantic-kernel/semantic_kernel/connectors/mcp)
 - [NLWeb Repo](https://github.com/nlweb-ai/NLWeb)
 - [Semantic Kernel Guides](https://learn.microsoft.com/semantic-kernel/)
+- [Instagram comment moderation API](https://developers.facebook.com/docs/instagram-platform/comment-moderation)
+- [Facebook Page post comments](https://developers.facebook.com/docs/graph-api/reference/page-post/comments/)
